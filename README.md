@@ -1,66 +1,38 @@
-# Create a Serverless Chatbot for your business
+# WhisperScale Conversational Cloud Backend
 
-[![IBM Cloud Powered](https://img.shields.io/badge/IBM%20Cloud-powered-blue.svg)](https://cloud.ibm.com)
-[![Platform](https://img.shields.io/badge/platform-nodejs-lightgrey.svg?style=flat)](https://developer.ibm.com/technologies/node-js/)
-[![LICENSE](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](https://github.com/victorshinya/serverless-chatbot/blob/master/LICENSE)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](https://github.com/victorshinya/serverless-chatbot/pulls)
+WhisperScale packages a stateless chatbot workflow on serverless primitives so you can launch conversational experiences without wrangling infrastructure.
 
-Use [IBM Cloud Functions](https://www.ibm.com/cloud/functions) and [Watson Assistant](https://www.ibm.com/cloud/watson-assistant-2/) service to create a **serverless** chatbot. There is no need to setup a Virtual Server (or Virtual Machine) or a Cloud Foundry to deploy and use your own chatbot. 
+## Why WhisperScale
 
-![Architecture Design](doc/source/images/architecture.jpg)
+- **Elastic by design**: Functions scale with traffic bursts while keeping costs near-zero when idle.
+- **Stateful memory layer**: MongoDB persists session transcripts and enrichment data for follow-up messages.
+- **Assistant-ready**: Ships with a Watson Assistant integration path but stays agnostic so you can swap in any NLU provider.
+- **Deployment in minutes**: A single manifest describes all functions, actions, and bindings for a predictable rollout.
 
-## Components and technologies
+## Architecture Snapshot
 
-* [IBM Cloud Functions](https://cloud.ibm.com/openwhisk): FaaS (Function-as-a-Service) platform that executes functions in response to events. It is based on Apache Openwhisk project.
-* [Watson Assistant](https://cloud.ibm.com/catalog/services/watson-assistant): Watson Assistant lets you build conversational interfaces into any application, device, or channel.
-* [MongoDB](https://cloud.ibm.com/catalog/services/databases-for-mongodb): MongoDB is a JSON document store with a rich query and aggregation framework.
+The stack relies on three lightweight building blocks:
 
-## Deployment
+1. Event gateway (HTTP or messaging) triggers the `assistant` function.
+2. The function forwards user utterances to the configured NLU service and enriches replies.
+3. The `mongodb` function stores context records, enabling continuity across sessions.
 
-To deploy, you need to install [IBM Cloud CLI](https://cloud.ibm.com/docs/cli/reference/ibmcloud/download_cli.html#install_use) and [IBM Cloud Functions CLI](https://cloud.ibm.com/openwhisk/learn/cli) in your local machine. After this step, you need to login in your IBM Cloud account on IBM Cloud CLI (if you haven't already done, run `ibmcloud login`), follow all steps below.
+Consult `doc/source/images/architecture.jpg` for a visual overview.
 
-### 1. Clone this repository
+## Getting Started
 
-```sh
-git clone https://github.com/victorshinya/serverless-chatbot.git
-cd serverless-chatbot
-```
+1. Provision IBM Cloud Functions (or another OpenWhisk-compatible runtime), Watson Assistant, and MongoDB instances in the same region.
+2. Copy `src/assistant.js` and `src/mongodb.js` into your preferred tooling and replace the placeholder configuration values with secure environment variables.
+3. Update `manifest.yml` with your package name, credentials, and sequence wiring.
+4. Deploy with `ibmcloud fn deploy --manifest manifest.yml` or an equivalent OpenWhisk deployment command.
+5. Test by sending a sample payload to the published HTTP endpoint and monitor logs to verify the conversation flow.
 
-### 2. Open the project in a text editor
+## Operational Tips
 
-Replace on [`assistant.js`](src/assistant.js):
+- Rotate API keys regularly and inject them through the platform’s secret manager.
+- Enable MongoDB authentication and network rules; avoid embedding credentials in source files.
+- Add automated tests for new intents to ensure fulfillment logic keeps pace with the dialog.
 
-* [ Line 14 ] `{iam_apikey}` by your Watson Assistant's IAM_APIKEY
-* [ Line 22, 29 ] `{assistant_id}` by your Watson Assistant's ASSISTANT_ID
+## License
 
-Replace on [`mongodb.js`](src/mongodb.js):
-
-* [ Line 17 ] `{mongodb_uri}` by your MongoDB URI
-* [ Line 23 ] `{mongodb_db}` by your MongoDB Database name
-* [ Line 24 ] `{mongodb_collection}` by your MongoDB Collection name
-
-### 3. Deploy all functions
-
-Run the following command to deploy both `assistant.js` and `mongodb.js` functions and create a sequence with all actions on IBM Cloud Functions. Required an account on [IBM Cloud](https://cloud.ibm.com).
-
-> As you are using IBM Cloud Functions, you don't need to install any package or setup a `package.json`. The platform already has the package installed.
-
-```sh
-ibmcloud fn deploy --manifest manifest.yml
-```
-
-## LICENSE
-
-Copyright 2020 Victor Shinya
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+This project is licensed under the Apache 2.0 License. Refer to `LICENSE` for the full text.
